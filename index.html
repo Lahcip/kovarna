@@ -196,6 +196,53 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;fon
 .toast.show{opacity:1}
 
 select.inp{appearance:none;cursor:pointer}
+/* PLAN A-B-C-D */
+.week-days{overflow-y:auto}
+.w-day{min-height:56px}
+.w-day.has-ghost{flex:none;flex-wrap:wrap;padding:12px 16px;cursor:default}
+.w-day.has-ghost:active{transform:none}
+.ghost{width:100%;margin-top:10px;border:1px dashed var(--m2);border-radius:10px;padding:10px 12px}
+.gh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.gl{font:22px/1 'Bebas Neue';color:#4a4a4a;letter-spacing:.5px}
+.gl b{font-weight:400;color:var(--muted)}
+.gsub{font-size:12px;color:#4a4a4a;flex:1}
+.gchg{font-size:11px;color:var(--muted);border:1px solid var(--b2);border-radius:6px;padding:4px 8px;background:none;cursor:pointer}
+.gex{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 0;border:0;border-top:1px solid var(--b1);background:none;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.gex:first-of-type{border-top:0}
+.gck{width:20px;height:20px;border-radius:50%;border:1.5px dashed #4a4a4a;flex:none;display:grid;place-items:center;font-size:12px}
+.gexn{flex:1;color:#5a5a5a;font-size:14px}
+.gexn small{display:block;font-size:12px;color:#444}
+.gext{font:17px 'Bebas Neue';color:#4a4a4a;letter-spacing:.5px;white-space:nowrap}
+.gex.ok .gck{border:0;background:var(--accent);color:#0a0a0a}
+.gex.ok .gexn,.gex.ok .gext{color:var(--text)}
+.gex.ok .gexn small{color:var(--muted)}
+.gex.skip .gexn,.gex.skip .gext{color:#383838;text-decoration:line-through}
+.gex.skip .gck{border-style:solid;border-color:#383838}
+.ghint{display:block;margin-top:3px;font-size:12px;font-weight:500}
+.ghint.hold{color:#8a8a8a}.ghint.up{color:var(--accent)}.ghint.down{color:#f5a142}.ghint.new{color:#42b8f5}
+.gmus{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px;font-size:11px;color:#4a4a4a}
+.gpm{padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:500}
+.gq{margin-top:6px;font-size:12px;color:#3d3d3d}
+#plan-box{display:none;margin-bottom:12px}
+#plan-box .ph{font-size:13px;font-weight:500;margin-bottom:8px}
+#plan-box .ph.up{color:var(--accent)}#plan-box .ph.hold{color:#9a9a9a}#plan-box .ph.down{color:#f5a142}#plan-box .ph.new{color:#42b8f5}
+#plan-box .vch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#plan-skip{margin-top:8px}
+/* RADY */
+.rady{padding:4px 16px 28px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0}
+.rady details{background:var(--s1);border:1px solid var(--b1);border-radius:12px;flex:none}
+.rady summary{list-style:none;cursor:pointer;padding:14px;font:19px 'Bebas Neue';letter-spacing:.8px;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.rady summary::-webkit-details-marker{display:none}
+.rady summary::after{content:'+';color:var(--muted);font-size:22px}
+.rady details[open] summary::after{content:'−'}
+.rady .in{padding:0 14px 14px;font-size:14px;color:#bdbdbd;line-height:1.45}
+.rady .in p+p,.rady .in ul+p,.rady .in p+ul,.rady .in table+p{margin-top:8px}
+.rady ul{padding-left:18px}.rady li+li{margin-top:4px}
+.rady b{color:var(--text);font-weight:500}
+.rady table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.rady td{padding:6px 4px;border-top:1px solid var(--b1);vertical-align:top}
+.rady td:first-child{color:var(--accent);font:16px 'Bebas Neue';width:28px}
+.rady td:last-child{text-align:right;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -228,7 +275,6 @@ select.inp{appearance:none;cursor:pointer}
     <div class="ai-quick-chips">
       <button class="ai-chip" onclick="sendAI('Co bych měl dnes cvičit?')">Dnes</button>
       <button class="ai-chip" onclick="sendAI('Co bych měl cvičit zítra?')">Zítra</button>
-      <button class="ai-chip" onclick="planWeek()">Naplánovat týden</button>
       <button class="ai-chip" onclick="sendAI('Jak si celkově vedu? Zhodnoť můj pokrok.')">Pokrok</button>
     </div>
     <div class="ai-input-row">
@@ -263,6 +309,48 @@ select.inp{appearance:none;cursor:pointer}
       <button class="ai-send" id="food-send" onclick="addFood()">+</button>
     </div>
   </div>
+</div>
+
+<!-- RADY VIEW -->
+<div id="view-rady" style="flex:1;display:none;flex-direction:column;min-height:0">
+<div class="rady">
+<details open><summary>Dvojitá progrese</summary><div class="in">
+<p>Všechny pracovní série jeď <b>stejnou vahou</b>. O dalším kroku rozhoduje první série:</p>
+<ul><li><b>Pod rozsahem</b> → příště uber (činka −5 kg, jednoručka o jednu níž)</li>
+<li><b>V rozsahu</b> → drž váhu, zkus o opakování víc</li>
+<li><b>Horní hranice</b> → přidej nejmenší krok (+2,5 kg, stroj +5 kg)</li></ul>
+<p>Rozsahy: <b>5–8</b> velké tlaky a tahy · <b>8–12</b> menší cviky · <b>10–15</b> upažování, zadní delty, lýtka. Nápovědu ukazuje appka u každého cviku v dnešním plánu.</p>
+</div></details>
+<details><summary>Rozcvička a pracovní série</summary><div class="in">
+<p>Rozcvička stoupá k pracovní váze, nezapisuje se a nepočítá:</p>
+<table><tr><td>1</td><td>~40 % · 10 opak.</td><td>bench 40 kg</td></tr><tr><td>2</td><td>~60 % · 5 opak.</td><td>55–60 kg</td></tr><tr><td>3</td><td>~80 % · 2–3 opak.</td><td>70–75 kg</td></tr></table>
+<p>Plnou rozcvičku dej jen před prvním těžkým cvikem dne. Pak <b>3 pracovní série</b> na hlavní cvik a <b>2</b> na ostatní, vždy blízko selhání (zbývají max 1–3 opakování).</p>
+</div></details>
+<details><summary>Plán A → B → C → D</summary><div class="in">
+<p>Jede se v pořadí, ne podle dnů v týdnu. Mezi stejnou partií aspoň 48 h. Cviky drž stejné 6–8 týdnů.</p>
+<table id="rady-plan"></table>
+<p>Sobota je bonus, nejlíp druhý den nohou. Když ji vynecháš, o růst nepřijdeš.</p>
+</div></details>
+<details><summary>Co když…</summary><div class="in">
+<ul><li><b>Nejdu nebo nic nezapíšu:</b> trénink se posune na další den, nic se nehromadí.</li>
+<li><b>Vynechám cvik:</b> nedoháníš ho, jedeš dál podle plánu.</li>
+<li><b>Bolí sval po minulém tréninku:</b> cvič, po rozcvičce to povolí.</li>
+<li><b>Bolí kloub, ostrá bolest:</b> vyměň cvik za jiný na stejnou partii, nebo uber váhu a rozsah. Bolí i ten? Partii dnes vynech.</li>
+<li><b>Trvá to déle než 1–2 týdny:</b> nech se prohlédnout.</li>
+<li><b>Chci dnes jiný trénink:</b> v dnešní kartě klepni na „změnit“.</li></ul>
+</div></details>
+<details><summary>Úchopy a varianty</summary><div class="in">
+<p>Každý úchop nebo varianta je v appce <b>samostatný cvik</b>, protože s každým uzvedneš jinou váhu.</p>
+<ul><li><b>Seated row:</b> V-úchop víc střed zad a široký sval · otočná madla šetří lokty · široký nadhmat víc horní záda.</li>
+<li><b>Přítahy:</b> široké a úzké se vedou zvlášť.</li>
+<li>V jednom tréninku drž stejný úchop celý blok. Jiný si dej v jiném dni.</li></ul>
+</div></details>
+<details><summary>Boční ramena</summary><div class="in">
+<ul><li><b>Spodní kladka (C):</b> kladka nejníž, stoupni si bokem, lano přes tělo. Zvedej do výšky ramen, nahoře krátce zastav.</li>
+<li><b>Šikmá lavice vleže (D):</b> lavice 30–45°, hrudník opřený. Paže do stran a lehce dopředu podél lavice, malíček ne výš než palec. Když paže jdou kolmo dozadu, pracují zadní delty.</li>
+<li><b>Velké skoky ve váze:</b> drž váhu až do 15 opakování, pak přecházej po sériích (první série těžší, ostatní původní).</li></ul>
+</div></details>
+</div>
 </div>
 
 <!-- HIST VIEW -->
@@ -330,6 +418,7 @@ select.inp{appearance:none;cursor:pointer}
   <button class="bnav-btn" id="bnav-hist" onclick="showView('hist')">Historie</button>
   <button class="bnav-btn" id="bnav-prog" onclick="showView('prog')">Progres</button>
   <button class="bnav-btn" id="bnav-food" onclick="showView('food')">Strava</button>
+  <button class="bnav-btn" id="bnav-rady" onclick="showView('rady')">Rady</button>
 </div>
 
 <!-- OVERLAY -->
@@ -369,6 +458,7 @@ select.inp{appearance:none;cursor:pointer}
     <div class="sheet-title" id="train-title">ZAPSAT TRÉNINK</div>
     <button class="close-btn" onclick="closeTrainSheet()">×</button>
   </div>
+  <div id="plan-box"><div class="ph" id="plan-hint"></div><div class="vch" id="plan-var"></div></div>
   <div class="form-label">PARTIE</div>
   <div class="chips" id="gchips"></div>
   <div class="form-label">CVIK</div>
@@ -386,6 +476,7 @@ select.inp{appearance:none;cursor:pointer}
   <button class="btn-g" onclick="addSet()" style="margin-bottom:12px">+ Série</button>
   <input class="inp" id="note" placeholder="Poznámka...">
   <button class="btn" onclick="saveEntry()">ULOŽIT</button>
+  <button class="btn-g" id="plan-skip" style="display:none" onclick="planSkip()">Dnes vynechat (nedohání se)</button>
 </div>
 
 <!-- MONTH SHEET -->
@@ -521,7 +612,7 @@ function grpsFor(date){return[...new Set(sessions.filter(s=>s.date===date).map(s
 // VIEW SWITCH
 function showView(v){
   activeView=v;
-  ['week','hist','prog','food'].forEach(n=>{
+  ['week','hist','prog','food','rady'].forEach(n=>{
     const el=document.getElementById('view-'+n);
     el.style.display=n===v?'flex':'none';
     document.getElementById('btn-'+n)?.classList.toggle('active',n===v);
@@ -530,12 +621,14 @@ function showView(v){
   if(v==='hist')renderHist();
   if(v==='prog')renderProg();
   if(v==='food')renderFood();
+  if(v==='rady')renderRadyPlan();
 }
 
 // WEEK
 function renderWeek(){
   const dates=trainDates(),rests=restSet();
   const todayStr=new Date().toLocaleDateString('cs-CZ');
+  const PS=planState();
   const end=new Date(weekStart);end.setDate(end.getDate()+6);
   document.getElementById('week-range').textContent=
     weekStart.getDate()+'.'+(weekStart.getMonth()+1)+'. – '+end.getDate()+'.'+(end.getMonth()+1)+'.';
@@ -546,11 +639,11 @@ function renderWeek(){
     const dstr=ds(d);
     const hasTrain=dates.has(dstr),isRest=rests.has(dstr),isToday=dstr===todayStr;
     const plan=weekPlans[dstr];
-    const hasPlan=plan&&!hasTrain&&!isRest;
+    const hasPlan=false;const isGhost=dstr===PS.date;
     const grps=grpsFor(dstr);
     const dots=grps.map(g=>`<div class="w-dot" style="background:${GRP_COLORS[g]}"></div>`).join('');
     const labels=grps.map(g=>`<span class="w-grp-label" style="color:${GRP_COLORS[g]};background:${GRP_COLORS[g]}22">${g}</span>`).join('');
-    html+=`<div class="w-day${hasTrain?' has-train':''}${isRest?' is-rest':''}${isToday?' today':''}${hasPlan?' has-plan':''}" onclick="openDay('${dstr}')">
+    html+=`<div class="w-day${hasTrain?' has-train':''}${isRest?' is-rest':''}${isToday?' today':''}${isGhost?' has-ghost':''}" onclick="openDay('${dstr}')">
       <div class="w-day-left">
         <div class="w-day-name">${DAYS[d.getDay()]}</div>
         <div class="w-day-num">${d.getDate()}</div>
@@ -559,8 +652,9 @@ function renderWeek(){
         ${hasTrain?`<div class="w-grp-labels">${labels}</div>`:''}
         ${isRest&&!hasTrain?'<span class="w-rest">Volno</span>':''}
         ${hasPlan?plan.grp.split(',').map(g=>`<span class="w-grp-label" style="color:${GRP_COLORS[g.trim()]};background:${GRP_COLORS[g.trim()]}15;border:1px dashed ${GRP_COLORS[g.trim()]}66">${g.trim()}?</span>`).join(''):''}
-        ${!hasTrain&&!isRest&&!hasPlan?'<span style="font-size:11px;color:var(--m2)">—</span>':''}
+        ${!hasTrain&&!isRest&&!isGhost?'<span style="font-size:11px;color:var(--m2)">—</span>':''}
       </div>
+      ${isGhost?ghostHtml(PS):''}
     </div>`;
   }
   document.getElementById('week-days').innerHTML=html;
@@ -581,7 +675,7 @@ function openDay(date){
   const hasTrain=sessions.some(s=>s.date===date);
   const isRest=restDays.includes(date);
   const plan=weekPlans[date];
-  if(plan&&!hasTrain&&!isRest){
+  if(false){
     planBox.style.display='block';
     document.getElementById('day-plan-text').innerHTML=plan.grp.split(',').map(g=>`<span class="tag" style="background:${GRP_COLORS[g.trim()]}22;color:${GRP_COLORS[g.trim()]};margin-right:6px">${g.trim()}</span>`).join('');
   }else{
@@ -811,11 +905,13 @@ async function toggleRest(){
 
 // TRAIN SHEET
 function openTrainSheet(){
+  planExit();
   closeSheet('day-sheet');
   setTimeout(()=>openSheet('train-sheet'),300);
 }
 
 function closeTrainSheet(){
+  if(planMode){planExit();closeAll();sets=[{r:'',w:''}];renderS();return;}
   closeSheet('train-sheet');
   document.getElementById('train-title').textContent='ZAPSAT TRÉNINK';
   editingIds=[];sets=[{r:'',w:''}];renderS();
@@ -854,7 +950,7 @@ async function saveEntry(){
       delete weekPlans[selectedDate];
     }
     renderDaySessions();renderWeek();renderHist();renderProg();
-    setTimeout(()=>openSheet('day-sheet'),300);
+    if(planMode){planExit();closeAll();}else setTimeout(()=>openSheet('day-sheet'),300);
     showToast(isEdit?'✓ Upraveno':'✓ Uloženo');
     await updateAIMemory();
   }catch(e){showToast('Chyba: '+e.message);}
@@ -907,7 +1003,7 @@ function renderG(){
 }
 function selG(g,el){grp=g;document.querySelectorAll('#gchips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderE();updPrev();}
 function renderE(){
-  const ex=[...(DEF[grp]||[]),...(custom[grp]||[])];
+  const ex=[...new Set([...(DEF[grp]||[]),...(custom[grp]||[]),...planNamesFor(grp)])];
   document.getElementById('esel').innerHTML=ex.map(e=>`<option>${e}</option>`).join('');
   updPrev();
 }
@@ -1293,7 +1389,7 @@ async function sendAI(quickMsg){
     const grpS=Object.entries(gld).map(([g,d])=>g+': naposledy '+d+', celkem '+(gc[g]||0)+' tréninkových dnů').join('\n');
     const exS=ae.map(e=>e+': max '+(emw[e]||0)+'kg').join('\n');
     const todayProt=Math.round(foodLog.filter(f=>f.date===today).reduce((a,f)=>a+(+f.protein||0),0));
-    const systemMsg='Dnes snědeno '+todayProt+' g bílkovin z cíle '+PROTEIN_GOAL+' g. Jsi osobní fitness trenér. Artróza kyčle 3. stupně vlevo, ischias. Zakázané: mrtvý tah, dřep s velkou vahou, výpady. Tréninkový styl uživatele: max 2-3 série na cvik, těžké váhy, do selhání (5-8 opakování), ne 4+ lehčích sérií. Doporučuj VÝHRADNĚ z uvedených cviků. Česky, max 6 vět. Dnes: '+today+', zítra: '+tomorrow.toLocaleDateString('cs-CZ')+', streak: '+streak+' dní.\n\nPARTIE:\n'+grpS+'\n\nCVIKY:\n'+exS;
+    const systemMsg='Dnes snědeno '+todayProt+' g bílkovin z cíle '+PROTEIN_GOAL+' g. Jsi osobní fitness trenér. Artróza kyčle 3. stupně vlevo, ischias. Zakázané: mrtvý tah, dřep s velkou vahou, výpady. Uživatel trénuje podle plánu v rotaci A→B→C→D (každá partie 2× týdně, 2-3 pracovní série blízko selhání, dvojitá progrese: stejná váha ve všech sériích, při horní hranici opakování přidat). '+planSummary()+' Dnes/další na řadě: '+planState().l+'. Doporučuj VÝHRADNĚ z uvedených cviků. Česky, max 6 vět. Dnes: '+today+', zítra: '+tomorrow.toLocaleDateString('cs-CZ')+', streak: '+streak+' dní.\n\nPARTIE:\n'+grpS+'\n\nCVIKY:\n'+exS;
     aiHistory.push({role:'user',content:msg});
     if(aiHistory.length>10)aiHistory=aiHistory.slice(-10);
     const r=await fetch('/api/groq',{
@@ -1316,7 +1412,7 @@ async function sendAI(quickMsg){
 // ── STRAVA ─────────────────────────────────────
 const PROTEIN_GOAL=180; // ~2 g/kg při 91 kg
 const KCAL_TRAIN=2650, KCAL_REST=2400; // 26 let, 185 cm, 90 kg, 5-8k kroků
-function isTrainDay(d){return trainDates().has(d)||(!!weekPlans[d]&&!restDays.includes(d));}
+function isTrainDay(d){return trainDates().has(d)||(planState().date===d&&!restDays.includes(d));}
 function kcalGoal(d){return isTrainDay(d)?KCAL_TRAIN:KCAL_REST;}
 const FOOD_COL={green:'#c8f542',yellow:'#f5c542',red:'#f54242'};
 let foodLog=[];let foodDate=new Date();
@@ -1425,6 +1521,157 @@ async function delFood(id){
   const{error}=await sb.from('food_log').delete().eq('id',id);
   if(error){showToast('Chyba mazání');return;}
   foodLog=foodLog.filter(f=>f.id!==id);renderFood();
+}
+
+// ── PLAN A→B→C→D (dvojitá progrese) ─────────────────
+const PLAN={
+  A:{n:'Hrudník + záda',ex:[
+    {n:'Bench press',g:'Hrudník',k:3,r:[5,8],st:2.5,m:'triceps, přední ramena'},
+    {n:'Seated row',g:'Záda',k:3,r:[6,10],st:5,m:'biceps, zadní ramena',v:['V-úchop','Otočná madla','Široký nadhmat']},
+    {n:'Tlaky s jednoruckama - sikmy',g:'Hrudník',k:2,r:[6,10],st:2.5,m:'horní část · přední ramena, triceps'},
+    {n:'isolated T bar',g:'Záda',k:2,r:[8,12],st:2.5,m:'biceps'},
+    {n:'Francouzský tlak',g:'Triceps',k:2,r:[8,12],st:2.5,m:''}]},
+  B:{n:'Nohy',ex:[
+    {n:'Leg press',g:'Nohy',k:3,r:[8,12],st:5,m:'hýždě'},
+    {n:'Leg curl',g:'Nohy',k:3,r:[10,12],st:5,m:'zadní stehna'},
+    {n:'Hip thrust',g:'Nohy',k:2,r:[8,12],st:5,m:'hýždě'},
+    {n:'Leg extension',g:'Nohy',k:2,r:[12,15],st:5,m:'přední stehna'},
+    {n:'Lýtka',g:'Nohy',k:3,r:[12,15],st:5,m:''},
+    {n:'Hyperextenze',g:'Záda',k:2,r:[15,20],st:'bw',m:'spodní záda, hýždě'}]},
+  C:{n:'Ramena + záda + biceps',ex:[
+    {n:'Vojenský tlak',g:'Ramena',k:3,r:[5,8],st:2.5,m:'triceps'},
+    {n:'Přítahy na hrazdě',g:'Záda',k:3,r:[5,10],st:'bw',m:'biceps',v:['Široké','Úzké']},
+    {n:'Upažování na spodní kladce',g:'Ramena',k:3,r:[12,15],st:5,m:'boční část'},
+    {n:'Zadni delty na lavici',g:'Ramena',k:2,r:[10,15],st:'db',m:'zadní část · horní záda'},
+    {n:'seated isolated biceps - dlouhy sval',g:'Biceps',k:2,r:[6,10],st:'db',m:'dlouhá hlava'},
+    {n:'Zkracovačky na kladce',g:'Břicho',k:2,r:[10,15],st:5,m:''}]},
+  D:{n:'Hrudník + záda + ruce',ex:[
+    {n:'Dips na bradlech',g:'Hrudník',k:3,r:[6,12],st:'bw',m:'triceps'},
+    {n:'Lat pulldown',g:'Záda',k:3,r:[8,12],st:5,m:'biceps'},
+    {n:'Peck deck',g:'Hrudník',k:2,r:[8,12],st:5,m:''},
+    {n:'Upažování vleže na šikmé lavici',g:'Ramena',k:2,r:[10,15],st:'db',m:'boční část'},
+    {n:'Isolated bicep curl incline bench',g:'Biceps',k:2,r:[6,10],st:'db',m:''},
+    {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:''}]}
+};
+const PL='ABCD';
+const DBW=[4,5,6.75,8.25,9.75,11,13.5,15,17.5,20,22.5,25,27.5,30,32.5,35];
+let planMode=null;
+function lsG(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lsS(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function parseD(s){const p=String(s).split('.').map(x=>parseInt(x));return new Date(p[2],p[1]-1,p[0]);}
+function baseOf(n){return String(n).split(' · ')[0];}
+function fW(w){return String(+(+w).toFixed(2)).replace('.',',');}
+function varIdx(e){const i=lsG('kov_var_'+e.n);return e.v&&i!=null&&i<e.v.length?i:0;}
+function exName(e){return e.v?e.n+' · '+e.v[varIdx(e)]:e.n;}
+function planNamesFor(g){const o=[];for(const L of PL)for(const e of PLAN[L].ex)if(e.g===g){if(e.v)e.v.forEach(v=>o.push(e.n+' · '+v));else o.push(e.n);}return o;}
+function planSummary(){return PL.split('').map(L=>L+' '+PLAN[L].n+': '+PLAN[L].ex.map(e=>e.n+' '+e.k+'x'+e.r[0]+'-'+e.r[1]).join(', ')).join(' | ');}
+function matchLetter(date){
+  const ex=new Set(sessions.filter(s=>s.date===date).map(s=>baseOf(s.ex)));
+  let best=null,bc=0;
+  for(const L of PL){const c=PLAN[L].ex.filter(e=>ex.has(e.n)).length;if(c>bc){bc=c;best=L}}
+  return bc>=2?best:null;
+}
+function planState(){
+  const t=new Date();let gd=ds(t);
+  if(restDays.includes(gd)){t.setDate(t.getDate()+1);gd=ds(t);}
+  const ov=lsG('kov_letter');
+  if(ov&&ov.date===gd&&PLAN[ov.l])return{date:gd,l:ov.l};
+  const tm=matchLetter(gd);if(tm)return{date:gd,l:tm};
+  const past=[...trainDates()].filter(d=>d!==gd&&parseD(d)<parseD(gd)).sort((a,b)=>parseD(b)-parseD(a));
+  for(const d of past){const m=matchLetter(d);if(m)return{date:gd,l:PL[(PL.indexOf(m)+1)%4]};}
+  return{date:gd,l:'A'};
+}
+function lastSets(e,skipDate){
+  const pick=name=>{
+    const rows=sessions.filter(s=>s.ex===name&&s.date!==skipDate);
+    if(!rows.length)return null;
+    const d=rows.map(s=>s.date).sort((a,b)=>parseD(b)-parseD(a))[0];
+    return {date:d,sets:rows.filter(s=>s.date===d).sort((a,b)=>(a.serie-b.serie)||String(a.created_at).localeCompare(String(b.created_at))).map(s=>[+s.weight||0,+s.reps||0])};
+  };
+  let L=pick(exName(e));
+  if(!L&&e.v){L=pick(e.n);if(L)L.old=true;}
+  return L;
+}
+function stepW(w,st,dir){
+  if(st==='db'){let i=DBW.findIndex(x=>x>=w-0.01);if(i<0)i=DBW.length-1;
+    if(dir>0)return DBW[Math.min(DBW.length-1,Math.abs(DBW[i]-w)<0.01?i+1:i)];
+    return DBW[Math.max(0,i-1)];}
+  if(st==='bw')return Math.max(0,w+dir*2.5);
+  return Math.max(0,+(w+(dir>0?st:-st*2)).toFixed(2));
+}
+function sug(e,skipDate){
+  const [lo,hi]=e.r,LS=lastSets(e,skipDate);
+  if(!LS)return{w:0,r:lo,k:'new',txt:`Nový cvik, najdi váhu na ${lo}–${hi} opak.`};
+  const L=LS.sets.filter(x=>x[1]>0&&x[1]<60&&x[0]<200);
+  if(!L.length)return{w:0,r:lo,k:'new',txt:`Najdi váhu na ${lo}–${hi} opak.`};
+  const ok=L.filter(x=>x[1]>=lo);
+  if(!ok.length){const w=Math.max(...L.map(x=>x[0]));const nw=e.st==='bw'?w:stepW(w,e.st,-1);
+    return{w:nw,r:lo,k:'down',txt:e.st==='bw'?`Zkus aspoň ${lo} opak.`:`Uber na ${fW(nw)} kg, minule pod ${lo} opak.`};}
+  const w=Math.max(...ok.map(x=>x[0])),r=L.find(x=>x[0]===w)[1];
+  if(r>=hi){const nw=stepW(w,e.st,1);return{w:nw,r:lo,k:'up',txt:e.st==='bw'&&!w?'Přidej závaží 2,5 kg':`Přidej na ${fW(nw)} kg`};}
+  return{w,r:r+1,k:'hold',txt:w?`Drž ${fW(w)} kg, zkus ${r+1} opak.`:`Vlastní váha, zkus ${r+1} opak.`};
+}
+function skipsFor(d){return lsG('kov_skip_'+d)||[];}
+function ghostHtml(PS){
+  const P=PLAN[PS.l],skips=skipsFor(PS.date);
+  const day=sessions.filter(s=>s.date===PS.date);
+  const rows=P.ex.map((e,i)=>{
+    const done=day.filter(s=>baseOf(s.ex)===e.n).sort((a,b)=>a.serie-b.serie);
+    const sk=!done.length&&skips.includes(e.n);
+    const LS=lastSets(e,PS.date),h=sug(e,PS.date);
+    const fs=x=>(x[0]?fW(x[0])+'×':'')+x[1];
+    let sub,right,hint='';
+    if(done.length){sub='dnes '+done.map(s=>fs([+s.weight||0,+s.reps||0])).join(' · ');right=done.length+' série';}
+    else if(sk){sub='vynecháno, nedoháníš';right='—';}
+    else{sub=LS?('minule '+LS.sets.map(fs).join(' · ')+(LS.old?' (bez úchopu)':'')):'zatím bez záznamu';right=e.k+' × '+e.r[0]+'–'+e.r[1];hint=`<span class="ghint ${h.k}">→ ${escH(h.txt)}</span>`;}
+    const c=GRP_COLORS[e.g]||'#888';
+    const nm=done.length?baseOf(done[0].ex)+(done[0].ex.includes(' · ')?' · '+done[0].ex.split(' · ')[1]:''):exName(e);
+    return `<button class="gex${done.length?' ok':sk?' skip':''}" onclick="event.stopPropagation();planLog(${i})"><span class="gck">${done.length?'✓':''}</span><span class="gexn">${escH(nm)}<small>${escH(sub)}</small>${hint}<span class="gmus"><span class="gpm" style="color:${c};background:${c}22">${e.g}</span>${e.m?'+ '+escH(e.m):''}</span></span><span class="gext">${right}</span></button>`;
+  }).join('');
+  const nx=[1,2,3].map(k=>PL[(PL.indexOf(PS.l)+k)%4]).join(' · ');
+  return `<div class="ghost" onclick="event.stopPropagation()"><div class="gh"><span class="gl"><b>Na řadě</b> ${PS.l}</span><span class="gsub">${P.n}</span><button class="gchg" onclick="event.stopPropagation();planChange()">změnit</button></div>${rows}<div class="gq">Potom ${nx}</div></div>`;
+}
+function planChange(){
+  const PS=planState();const l=PL[(PL.indexOf(PS.l)+1)%4];
+  lsS('kov_letter',{date:PS.date,l});renderWeek();showToast('Dnes trénink '+l+': '+PLAN[l].n);
+}
+function planLog(i){
+  const PS=planState(),e=PLAN[PS.l].ex[i];
+  planMode={e,date:PS.date};
+  selectedDate=PS.date;grp=e.g;editingIds=[];
+  renderG();renderE();
+  document.getElementById('esel').value=exName(e);updPrev();
+  planFill();
+  document.getElementById('train-title').textContent=PS.l+' · '+baseOf(e.n).toUpperCase();
+  document.getElementById('plan-box').style.display='block';
+  document.getElementById('plan-skip').style.display='block';
+  closeAll();setTimeout(()=>openSheet('train-sheet'),50);
+}
+function planFill(){
+  const {e,date}=planMode,h=sug(e,date);
+  sets=Array.from({length:e.k},()=>({r:h.r,w:h.w}));renderS();
+  const ph=document.getElementById('plan-hint');ph.className='ph '+h.k;
+  ph.textContent=`Cíl ${e.k} × ${e.r[0]}–${e.r[1]} · ${h.txt} · všechny série stejnou vahou`;
+  document.getElementById('plan-var').innerHTML=e.v?e.v.map((v,k)=>`<div class="chip${k===varIdx(e)?' active':''}" onclick="planVar(${k})">${escH(v)}</div>`).join(''):'';
+}
+function planVar(k){
+  if(!planMode)return;const e=planMode.e;lsS('kov_var_'+e.n,k);
+  renderE();document.getElementById('esel').value=exName(e);updPrev();planFill();
+}
+async function planSkip(){
+  if(!planMode)return;const{e,date}=planMode;const sk=skipsFor(date);
+  if(!sk.includes(e.n))sk.push(e.n);lsS('kov_skip_'+date,sk);
+  planExit();closeAll();sets=[{r:'',w:''}];renderS();renderWeek();showToast('Vynecháno, nedoháníš');
+}
+function planExit(){
+  planMode=null;
+  const pb=document.getElementById('plan-box'),sk=document.getElementById('plan-skip');
+  if(pb)pb.style.display='none';if(sk)sk.style.display='none';
+  const t=document.getElementById('train-title');if(t)t.textContent='ZAPSAT TRÉNINK';
+}
+function renderRadyPlan(){
+  const t=document.getElementById('rady-plan');if(!t)return;
+  t.innerHTML=PL.split('').map(L=>`<tr><td>${L}</td><td>${PLAN[L].ex.map(e=>escH(e.n)+' '+e.k+'×'+e.r[0]+'–'+e.r[1]).join(' · ')}</td><td>${escH(PLAN[L].n)}</td></tr>`).join('');
 }
 
 // AI MEMORY
