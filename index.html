@@ -1551,7 +1551,7 @@ const PLAN={
     {n:'Peck deck',g:'Hrudník',k:2,r:[8,12],st:5,m:''},
     {n:'Laterální zdvihy s oporou hrudníku',g:'Ramena',k:2,r:[10,15],st:'db',m:'boční část',from:'Laterální zdvihy'},
     {n:'Isolated bicep curl incline bench',g:'Biceps',k:2,r:[6,10],st:'db',m:''},
-    {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:''}]}
+    {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:'',v:['Provaz','Rovná tyč'],vbase:0}]}
 };
 const PL='ABCD';
 const DBW=[4,5,6.75,8.25,9.75,11,13.5,15,17.5,20,22.5,25,27.5,30,32.5,35];
@@ -1589,7 +1589,7 @@ function lastSets(e,skipDate){
     return {date:d,sets:rows.filter(s=>s.date===d).sort((a,b)=>(a.serie-b.serie)||String(a.created_at).localeCompare(String(b.created_at))).map(s=>[+s.weight||0,+s.reps||0])};
   };
   let L=pick(exName(e));
-  if(!L&&e.v){L=pick(e.n);if(L)L.old=true;}
+  if(!L&&e.v){if(e.vbase===varIdx(e))L=pick(e.n);else if(e.vbase==null){L=pick(e.n);if(L)L.old=true;}}
   if(!L&&e.from){L=pick(e.from);if(L)L.from=e.from;}
   return L;
 }
