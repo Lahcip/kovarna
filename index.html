@@ -1632,7 +1632,7 @@ function sug(e,skipDate){
   const ok=L.filter(x=>x[1]>=lo);
   if(!ok.length){const w=Math.max(...L.map(x=>x[0]));const nw=e.st==='bw'?w:stepW(w,e.st,-1);
     return{w:nw,r:lo,k:'down',txt:e.st==='bw'?`Zkus aspoň ${lo} opak.`:`Uber na ${fW(nw)} kg, minule pod ${lo} opak.`};}
-  const w=Math.max(...ok.map(x=>x[0])),r=L.find(x=>x[0]===w)[1];
+  const w=Math.max(...ok.map(x=>x[0])),r=ok.find(x=>x[0]===w)[1];
   if(LS.from){const nw=stepW(w,e.st,-1);return{w:nw,r:lo,k:'new',txt:`Začni na ${fW(nw)} kg (ve stoje ${fW(w)} × ${r}), s oporou bez švihu dáš míň`};}
   if(r>=hi){const nw=stepW(w,e.st,1);return{w:nw,r:lo,k:'up',txt:e.st==='bw'&&!w?'Přidej závaží 2,5 kg':`Přidej na ${fW(nw)} kg`};}
   return{w,r:r+1,k:'hold',txt:w?`Drž ${fW(w)} kg, zkus ${r+1} opak.`:`Vlastní váha, zkus ${r+1} opak.`};
@@ -1722,24 +1722,38 @@ async function loadReview(){
   try{const{data}=await sb.from('ai_memory').select('key,value').eq('key','workout_review');
     if(data&&data[0])lastReview=JSON.parse(data[0].value);}catch(e){}
 }
-const e1=(w,r)=>w?w*(1+r/30):r;
-function bestE1(L){return L&&L.length?Math.max(...L.filter(x=>x[1]>0&&x[1]<60&&x[0]<200).map(x=>e1(x[0],x[1])),0):0;}
+const BODY_KG=90; // tělesná váha pro cviky s vlastní vahou (dipy, přítahy)
+const e1=(w,r,bw)=>(bw?BODY_KG+w:w)*(1+r/30);
+function bestE1(L,bw){const v=(L||[]).filter(x=>x[1]>0&&x[1]<60&&x[0]<200&&(bw||x[0]>0)).map(x=>e1(x[0],x[1],bw));return v.length?Math.max(...v):0;}
+function workW(L,lo){const ok=(L||[]).filter(x=>x[1]>0&&x[0]<200);if(!ok.length)return 0;const good=ok.filter(x=>x[1]>=lo);return Math.max(...(good.length?good:ok).map(x=>x[0]));}
 function reviewRows(PS){
   const P=PLAN[PS.l],skips=skipsFor(PS.date),fs=x=>(x[0]?fW(x[0])+'×':'')+x[1];
   return P.ex.map(e=>{
+    const bw=e.st==='bw',lo=e.r[0];
     const today=sessions.filter(s=>s.date===PS.date&&baseOf(s.ex)===e.n).sort((a,b)=>a.serie-b.serie).map(s=>[+s.weight||0,+s.reps||0]);
-    const prev=lastSets(e,PS.date);
-    const nx=sug(e);
-    let d=null;
-    if(today.length&&prev){const a=bestE1(today),b=bestE1(prev.sets);if(a&&b)d=Math.round((a-b)/b*100);}
-    return{n:e.n,today:today.map(fs).join(' · '),prev:prev?prev.sets.map(fs).join(' · '):'',d,skip:!today.length&&skips.includes(e.n),missing:!today.length,next:nx.txt};
+    const prev=lastSets(e,PS.date),nx=sug(e);
+    let d=null,note='',tone='';
+    if(today.length&&prev&&!prev.from){
+      const a=bestE1(today,bw),b=bestE1(prev.sets,bw);if(a&&b)d=Math.round((a-b)/b*100);
+      const wt=workW(today,lo),wp=workW(prev.sets,lo),prevUnder=!prev.sets.some(x=>x[1]>=lo);
+      if(wt>wp){note=`váha +${fW(wt-wp)} kg`+(d!=null&&d<0&&d>=-8?', méně opakování je v pořádku':'');if(d!=null&&d>=-8)tone='ok';}
+      else if(wt<wp&&prevUnder){note=`váha snížená podle plánu (minule pod ${lo} opak.)`;tone='ok';}
+      else if(wt<wp){note=`váha −${fW(wp-wt)} kg`;}
+    }
+    if(prev&&prev.from)note='nový cvik, předtím '+prev.from+' (nesrovnávám)';
+    if(today.length>e.k+1)note=(note?note+' · ':'')+`zapsáno ${today.length} sérií, plán ${e.k}, zkontroluj duplicity`;
+    return{n:e.n,today:today.map(fs).join(' · '),prev:prev&&!prev.from?prev.sets.map(fs).join(' · '):'',prevDate:prev?prev.date:'',d,note,tone,range:e.r[0]+'–'+e.r[1],bw,skip:!today.length&&skips.includes(e.n),missing:!today.length,next:nx.txt};
   });
 }
 function reviewHtml(rv){
   const rows=rv.rows.map(r=>{
-    const dc=r.d==null?'':(r.d>1?'rv-up':r.d<-1?'rv-dn':'rv-eq'),dt=r.d==null?(r.missing?'—':'nový'):(r.d>0?'+'+r.d+' %':r.d+' %');
-    return `<div class="rv-row"><div><b>${escH(r.n)}</b><small>${r.missing?(r.skip?'vynecháno':'nezapsáno'):'dnes '+escH(r.today)}${r.prev&&!r.missing?' · minule '+escH(r.prev):''}</small><small>příště: ${escH(r.next)}</small></div><div class="rv-d ${dc}">${dt}</div></div>`;}).join('');
-  return `${rv.ai?`<div class="rv-ai">${escH(rv.ai)}</div>`:''}<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Síla = odhad maxima z nejlepší série, porovnáno s minulým tréninkem stejného cviku.</div>${rows}`;
+    let dc='',dt;
+    if(r.missing)dt='—';else if(r.d==null)dt='nový';
+    else if(r.tone==='ok'&&r.d<=1){dt='OK';dc='rv-eq';}
+    else{dt=(r.d>0?'+':'')+r.d+' %';dc=r.d>1?'rv-up':r.d<-1?'rv-dn':'rv-eq';}
+    return `<div class="rv-row"><div><b>${escH(r.n)}</b><small>${r.missing?(r.skip?'vynecháno':'nezapsáno'):'dnes '+escH(r.today)}${r.prev&&!r.missing?' · minule '+escH(r.prev)+(r.prevDate?' ('+escH(r.prevDate)+')':''):''}</small>${r.note?`<small style="color:#b5b5b5">${escH(r.note)}</small>`:''}<small>příště: ${escH(r.next)}</small></div><div class="rv-d ${dc}">${dt}</div></div>`;}).join('');
+  const again=rv.date===planState().date?`<button class="btn-g" style="margin:0 0 12px" onclick="finishWorkout()">↻ Vyhodnotit znovu</button>`:'';
+  return `${rv.ai?`<div class="rv-ai">${escH(rv.ai)}</div>`:''}${again}<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Síla = odhad maxima z nejlepší série (u dipů a přítahů včetně ${BODY_KG} kg tělesné váhy), porovnáno s minulým tréninkem stejného cviku. Víc váhy a méně opakování není pokles.</div>${rows}`;
 }
 function showReview(){
   if(!lastReview)return;
@@ -1753,9 +1767,9 @@ async function finishWorkout(){
   document.getElementById('rev-title').textContent=`HODNOCENÍ · ${PS.l} · ${PS.date}`;
   document.getElementById('rev-body').innerHTML=`<div class="rv-ai">Vyhodnocuji trénink…</div>`+reviewHtml(rv).replace(/^<div class="rv-ai">[\s\S]*?<\/div>/,'');
   closeAll();setTimeout(()=>openSheet('review-sheet'),50);
-  const lines=rows.map(r=>`${r.n}: ${r.missing?(r.skip?'vynecháno':'nezapsáno'):'dnes '+r.today}${r.prev?' | minule '+r.prev:''}${r.d!=null?' | síla '+(r.d>0?'+':'')+r.d+' %':''} | příště: ${r.next}`).join('\n');
+  const lines=rows.map(r=>`${r.n} (rozsah ${r.range} opak.${r.bw?', s vlastní vahou, váha = přidané závaží':''}): ${r.missing?(r.skip?'vynecháno':'nezapsáno'):'dnes '+r.today}${r.prev?' | minule ('+r.prevDate+') '+r.prev:''}${r.d!=null?' | odhad síly '+(r.d>0?'+':'')+r.d+' %':''}${r.note?' | '+r.note:''} | příště: ${r.next}`).join('\n');
   try{
-    const sys='Jsi osobní trenér. Uživatel trénuje podle plánu A→B→C→D, dvojitá progrese (stejná váha ve všech sériích, při horní hranici opakování přidat váhu, pod spodní hranicí ubrat). Zhodnoť dnešní trénink česky, věcně a upřímně, max 6 krátkých odrážek začínajících "• ": co se zlepšilo (konkrétní cvik a čísla), co stagnuje nebo kleslo a možný důvod, a konkrétní cíle na příští trénink tohoto typu (drž se uvedených "příště" doporučení). Žádný úvod ani závěr.';
+    const sys='Jsi osobní trenér. Uživatel trénuje podle plánu A→B→C→D, dvojitá progrese (stejná váha ve všech sériích, při horní hranici opakování přidat váhu, pod spodní hranicí ubrat). Zhodnoť dnešní trénink česky, věcně, max 6 krátkých odrážek začínajících "• ". Pravidla: (1) Víc váhy a méně opakování NENÍ pokles, je to normální přechod na vyšší váhu. (2) Snížení váhy, protože minule byl počet opakování pod rozsahem, je správné dodržení plánu, chval to. (3) Srovnávej jen cviky s uvedeným minulým výkonem, u nových cviků jen konstatuj start. (4) Nespekuluj o motivaci, technice ani únavě, pokud to z čísel jasně neplyne. (5) Cíle na příště ber výhradně z položek "příště", nevymýšlej jiné váhy ani rozsahy. (6) Pokud je u cviku poznámka o duplicitách, upozorni na ni. Struktura: co šlo dobře, co reálně kleslo (jen pokud kleslo při stejné nebo nižší váze), cíle na příště. Žádný úvod ani závěr.';
     const r=await fetch('/api/groq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'groq/compound',messages:[{role:'system',content:sys},{role:'user',content:`Trénink ${PS.l} (${PLAN[PS.l].n}), ${PS.date}:\n${lines}`}],max_tokens:500,temperature:0.4})});
     if(!r.ok)throw new Error('AI '+r.status);
     const data=await r.json();rv.ai=(data.choices?.[0]?.message?.content||'').trim();
