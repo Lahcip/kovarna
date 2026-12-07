@@ -228,6 +228,17 @@ select.inp{appearance:none;cursor:pointer}
 #plan-box .ph.up{color:var(--accent)}#plan-box .ph.hold{color:#9a9a9a}#plan-box .ph.down{color:#f5a142}#plan-box .ph.new{color:#42b8f5}
 #plan-box .vch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #plan-skip{margin-top:8px}
+.gfin{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.gfin .btn{margin-top:0;flex:1;min-width:160px;font-size:17px;padding:10px}
+.gfin .btn-g{margin-top:0;flex:1;min-width:140px}
+.gdone{margin-top:10px;font-size:13px;color:var(--accent)}
+#rev-body{font-size:14px;line-height:1.5;color:#cfcfcf}
+#rev-body .rv-ai{white-space:pre-line;background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:12px;margin-bottom:12px}
+#rev-body .rv-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--b1);font-size:13px}
+#rev-body .rv-row b{font-weight:500;color:var(--text)}
+#rev-body .rv-row small{display:block;color:var(--muted)}
+#rev-body .rv-d{font:18px 'Bebas Neue';white-space:nowrap}
+.rv-up{color:var(--accent)}.rv-eq{color:#9a9a9a}.rv-dn{color:#f5a142}
 /* RADY */
 .rady{padding:4px 16px 28px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0}
 .rady details{background:var(--s1);border:1px solid var(--b1);border-radius:12px;flex:none}
@@ -451,6 +462,17 @@ select.inp{appearance:none;cursor:pointer}
   <button class="btn-g" id="rest-toggle-btn" onclick="toggleRest()">Označit jako volno</button>
 </div>
 
+<!-- REVIEW SHEET -->
+<div class="sheet" id="review-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-hdr">
+    <div class="sheet-title" id="rev-title">HODNOCENÍ TRÉNINKU</div>
+    <button class="close-btn" onclick="closeAll()">×</button>
+  </div>
+  <div id="rev-body"></div>
+  <button class="btn" onclick="closeAll()">ZAVŘÍT</button>
+</div>
+
 <!-- TRAIN SHEET -->
 <div class="sheet" id="train-sheet">
   <div class="sheet-handle"></div>
@@ -527,7 +549,7 @@ let activeView='week';
 async function init(){
   document.getElementById('hdr-date').textContent=new Date().toLocaleDateString('cs-CZ');
   renderG();renderE();renderS();
-  await Promise.all([loadSessions(),loadRestDays(),loadWeekPlans(),loadCustomExercises(),loadFood()]);
+  await Promise.all([loadSessions(),loadRestDays(),loadWeekPlans(),loadCustomExercises(),loadFood(),loadReview()]);
   renderE();
   renderWeek();renderHist();renderProg();
 
@@ -950,7 +972,7 @@ async function saveEntry(){
       delete weekPlans[selectedDate];
     }
     renderDaySessions();renderWeek();renderHist();renderProg();
-    if(planMode){planExit();closeAll();}else setTimeout(()=>openSheet('day-sheet'),300);
+    if(planMode){markDone(selectedDate);planExit();closeAll();}else setTimeout(()=>openSheet('day-sheet'),300);
     showToast(isEdit?'✓ Upraveno':'✓ Uloženo');
     await updateAIMemory();
   }catch(e){showToast('Chyba: '+e.message);}
@@ -1389,7 +1411,7 @@ async function sendAI(quickMsg){
     const grpS=Object.entries(gld).map(([g,d])=>g+': naposledy '+d+', celkem '+(gc[g]||0)+' tréninkových dnů').join('\n');
     const exS=ae.map(e=>e+': max '+(emw[e]||0)+'kg').join('\n');
     const todayProt=Math.round(foodLog.filter(f=>f.date===today).reduce((a,f)=>a+(+f.protein||0),0));
-    const systemMsg='Dnes snědeno '+todayProt+' g bílkovin z cíle '+PROTEIN_GOAL+' g. Jsi osobní fitness trenér. Artróza kyčle 3. stupně vlevo, ischias. Zakázané: mrtvý tah, dřep s velkou vahou, výpady. Uživatel trénuje podle plánu v rotaci A→B→C→D (každá partie 2× týdně, 2-3 pracovní série blízko selhání, dvojitá progrese: stejná váha ve všech sériích, při horní hranici opakování přidat). '+planSummary()+' Dnes/další na řadě: '+planState().l+'. Doporučuj VÝHRADNĚ z uvedených cviků. Česky, max 6 vět. Dnes: '+today+', zítra: '+tomorrow.toLocaleDateString('cs-CZ')+', streak: '+streak+' dní.\n\nPARTIE:\n'+grpS+'\n\nCVIKY:\n'+exS;
+    const systemMsg='Dnes snědeno '+todayProt+' g bílkovin z cíle '+PROTEIN_GOAL+' g. Jsi osobní fitness trenér. Artróza kyčle 3. stupně vlevo, ischias. Zakázané: mrtvý tah, dřep s velkou vahou, výpady. Uživatel trénuje podle plánu v rotaci A→B→C→D (každá partie 2× týdně, 2-3 pracovní série blízko selhání, dvojitá progrese: stejná váha ve všech sériích, při horní hranici opakování přidat). '+planSummary()+' Dnes/další na řadě: '+planState().l+'.'+(lastReview?' Poslední hodnocení tréninku ('+lastReview.l+', '+lastReview.date+'): '+String(lastReview.ai||'').slice(0,600):'')+' Doporučuj VÝHRADNĚ z uvedených cviků. Česky, max 6 vět. Dnes: '+today+', zítra: '+tomorrow.toLocaleDateString('cs-CZ')+', streak: '+streak+' dní.\n\nPARTIE:\n'+grpS+'\n\nCVIKY:\n'+exS;
     aiHistory.push({role:'user',content:msg});
     if(aiHistory.length>10)aiHistory=aiHistory.slice(-10);
     const r=await fetch('/api/groq',{
@@ -1576,9 +1598,11 @@ function planState(){
   if(restDays.includes(gd)){t.setDate(t.getDate()+1);gd=ds(t);}
   const ov=lsG('kov_letter');
   if(ov&&ov.date===gd&&PLAN[ov.l])return{date:gd,l:ov.l};
+  const dm=lsG('kov_done_l')||{};
+  if(dm[gd]&&PLAN[dm[gd]])return{date:gd,l:dm[gd]};
   const tm=matchLetter(gd);if(tm)return{date:gd,l:tm};
   const past=[...trainDates()].filter(d=>d!==gd&&parseD(d)<parseD(gd)).sort((a,b)=>parseD(b)-parseD(a));
-  for(const d of past){const m=matchLetter(d);if(m)return{date:gd,l:PL[(PL.indexOf(m)+1)%4]};}
+  for(const d of past){const m=(PLAN[dm[d]]&&dm[d])||matchLetter(d);if(m)return{date:gd,l:PL[(PL.indexOf(m)+1)%4]};}
   return{date:gd,l:'A'};
 }
 function lastSets(e,skipDate){
@@ -1631,8 +1655,14 @@ function ghostHtml(PS){
     return `<button class="gex${done.length?' ok':sk?' skip':''}" onclick="event.stopPropagation();planLog(${i})"><span class="gck">${done.length?'✓':''}</span><span class="gexn">${escH(nm)}<small>${escH(sub)}</small>${hint}<span class="gmus"><span class="gpm" style="color:${c};background:${c}22">${e.g}</span>${e.m?'+ '+escH(e.m):''}</span></span><span class="gext">${right}</span></button>`;
   }).join('');
   const nx=[1,2,3].map(k=>PL[(PL.indexOf(PS.l)+k)%4]).join(' · ');
-  return `<div class="ghost" onclick="event.stopPropagation()"><div class="gh"><span class="gl"><b>Na řadě</b> ${PS.l}</span><span class="gsub">${P.n}</span><button class="gchg" onclick="event.stopPropagation();planChange()">změnit</button></div>${rows}<div class="gq">Potom ${nx}</div></div>`;
+  const logged=day.length>0,fin=lastReview&&lastReview.date===PS.date;
+  let foot='';
+  if(fin)foot=`<div class="gdone">✓ Trénink dokončen a vyhodnocen</div><div class="gfin"><button class="btn-g" onclick="event.stopPropagation();showReview()">Zobrazit hodnocení</button></div>`;
+  else if(logged)foot=`<div class="gfin"><button class="btn" onclick="event.stopPropagation();finishWorkout()">✓ DOKONČIT TRÉNINK</button></div>`;
+  else if(lastReview)foot=`<div class="gfin"><button class="btn-g" onclick="event.stopPropagation();showReview()">Hodnocení minulého tréninku (${escH(lastReview.l)}, ${escH(lastReview.date)})</button></div>`;
+  return `<div class="ghost" onclick="event.stopPropagation()"><div class="gh"><span class="gl"><b>Na řadě</b> ${PS.l}</span><span class="gsub">${P.n}</span><button class="gchg" onclick="event.stopPropagation();planChange()">změnit</button></div>${rows}${foot}<div class="gq">Potom ${nx}</div></div>`;
 }
+function markDone(date){const l=planState().l;const m=lsG('kov_done_l')||{};m[date]=l;lsS('kov_done_l',m);}
 function planChange(){
   const PS=planState();const l=PL[(PL.indexOf(PS.l)+1)%4];
   lsS('kov_letter',{date:PS.date,l});renderWeek();showToast('Dnes trénink '+l+': '+PLAN[l].n);
@@ -1685,6 +1715,55 @@ function planExit(){
   const pb=document.getElementById('plan-box'),sk=document.getElementById('plan-skip');
   if(pb)pb.style.display='none';if(sk)sk.style.display='none';
   const t=document.getElementById('train-title');if(t)t.textContent='ZAPSAT TRÉNINK';
+}
+// ── DOKONČENÍ TRÉNINKU + HODNOCENÍ ──
+let lastReview=null;
+async function loadReview(){
+  try{const{data}=await sb.from('ai_memory').select('key,value').eq('key','workout_review');
+    if(data&&data[0])lastReview=JSON.parse(data[0].value);}catch(e){}
+}
+const e1=(w,r)=>w?w*(1+r/30):r;
+function bestE1(L){return L&&L.length?Math.max(...L.filter(x=>x[1]>0&&x[1]<60&&x[0]<200).map(x=>e1(x[0],x[1])),0):0;}
+function reviewRows(PS){
+  const P=PLAN[PS.l],skips=skipsFor(PS.date),fs=x=>(x[0]?fW(x[0])+'×':'')+x[1];
+  return P.ex.map(e=>{
+    const today=sessions.filter(s=>s.date===PS.date&&baseOf(s.ex)===e.n).sort((a,b)=>a.serie-b.serie).map(s=>[+s.weight||0,+s.reps||0]);
+    const prev=lastSets(e,PS.date);
+    const nx=sug(e);
+    let d=null;
+    if(today.length&&prev){const a=bestE1(today),b=bestE1(prev.sets);if(a&&b)d=Math.round((a-b)/b*100);}
+    return{n:e.n,today:today.map(fs).join(' · '),prev:prev?prev.sets.map(fs).join(' · '):'',d,skip:!today.length&&skips.includes(e.n),missing:!today.length,next:nx.txt};
+  });
+}
+function reviewHtml(rv){
+  const rows=rv.rows.map(r=>{
+    const dc=r.d==null?'':(r.d>1?'rv-up':r.d<-1?'rv-dn':'rv-eq'),dt=r.d==null?(r.missing?'—':'nový'):(r.d>0?'+'+r.d+' %':r.d+' %');
+    return `<div class="rv-row"><div><b>${escH(r.n)}</b><small>${r.missing?(r.skip?'vynecháno':'nezapsáno'):'dnes '+escH(r.today)}${r.prev&&!r.missing?' · minule '+escH(r.prev):''}</small><small>příště: ${escH(r.next)}</small></div><div class="rv-d ${dc}">${dt}</div></div>`;}).join('');
+  return `${rv.ai?`<div class="rv-ai">${escH(rv.ai)}</div>`:''}<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Síla = odhad maxima z nejlepší série, porovnáno s minulým tréninkem stejného cviku.</div>${rows}`;
+}
+function showReview(){
+  if(!lastReview)return;
+  document.getElementById('rev-title').textContent=`HODNOCENÍ · ${lastReview.l} · ${lastReview.date}`;
+  document.getElementById('rev-body').innerHTML=reviewHtml(lastReview);
+  closeAll();setTimeout(()=>openSheet('review-sheet'),50);
+}
+async function finishWorkout(){
+  const PS=planState(),rows=reviewRows(PS);
+  const rv={date:PS.date,l:PS.l,name:PLAN[PS.l].n,rows,ai:''};
+  document.getElementById('rev-title').textContent=`HODNOCENÍ · ${PS.l} · ${PS.date}`;
+  document.getElementById('rev-body').innerHTML=`<div class="rv-ai">Vyhodnocuji trénink…</div>`+reviewHtml(rv).replace(/^<div class="rv-ai">[\s\S]*?<\/div>/,'');
+  closeAll();setTimeout(()=>openSheet('review-sheet'),50);
+  const lines=rows.map(r=>`${r.n}: ${r.missing?(r.skip?'vynecháno':'nezapsáno'):'dnes '+r.today}${r.prev?' | minule '+r.prev:''}${r.d!=null?' | síla '+(r.d>0?'+':'')+r.d+' %':''} | příště: ${r.next}`).join('\n');
+  try{
+    const sys='Jsi osobní trenér. Uživatel trénuje podle plánu A→B→C→D, dvojitá progrese (stejná váha ve všech sériích, při horní hranici opakování přidat váhu, pod spodní hranicí ubrat). Zhodnoť dnešní trénink česky, věcně a upřímně, max 6 krátkých odrážek začínajících "• ": co se zlepšilo (konkrétní cvik a čísla), co stagnuje nebo kleslo a možný důvod, a konkrétní cíle na příští trénink tohoto typu (drž se uvedených "příště" doporučení). Žádný úvod ani závěr.';
+    const r=await fetch('/api/groq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'groq/compound',messages:[{role:'system',content:sys},{role:'user',content:`Trénink ${PS.l} (${PLAN[PS.l].n}), ${PS.date}:\n${lines}`}],max_tokens:500,temperature:0.4})});
+    if(!r.ok)throw new Error('AI '+r.status);
+    const data=await r.json();rv.ai=(data.choices?.[0]?.message?.content||'').trim();
+  }catch(e){rv.ai='AI hodnocení se nepovedlo načíst ('+e.message+'). Čísla níže platí, příští trénink podle nich appka nastaví sama.';}
+  lastReview=rv;
+  try{await sb.from('ai_memory').upsert({key:'workout_review',value:JSON.stringify(rv),updated_at:new Date().toISOString()},{onConflict:'key'});}catch(e){}
+  document.getElementById('rev-body').innerHTML=reviewHtml(rv);
+  renderWeek();showToast('✓ Trénink uložen a vyhodnocen');
 }
 function renderRadyPlan(){
   const t=document.getElementById('rady-plan');if(!t)return;
