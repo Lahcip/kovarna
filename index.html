@@ -1549,7 +1549,7 @@ const PLAN={
     {n:'Dips na bradlech',g:'Hrudník',k:3,r:[6,12],st:'bw',m:'triceps'},
     {n:'Lat pulldown',g:'Záda',k:3,r:[8,12],st:5,m:'biceps'},
     {n:'Peck deck',g:'Hrudník',k:2,r:[8,12],st:5,m:''},
-    {n:'Upažování vleže na šikmé lavici',g:'Ramena',k:2,r:[10,15],st:'db',m:'boční část'},
+    {n:'Laterální zdvihy s oporou hrudníku',g:'Ramena',k:2,r:[10,15],st:'db',m:'boční část',from:'Laterální zdvihy'},
     {n:'Isolated bicep curl incline bench',g:'Biceps',k:2,r:[6,10],st:'db',m:''},
     {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:''}]}
 };
@@ -1590,6 +1590,7 @@ function lastSets(e,skipDate){
   };
   let L=pick(exName(e));
   if(!L&&e.v){L=pick(e.n);if(L)L.old=true;}
+  if(!L&&e.from){L=pick(e.from);if(L)L.from=e.from;}
   return L;
 }
 function stepW(w,st,dir){
@@ -1608,6 +1609,7 @@ function sug(e,skipDate){
   if(!ok.length){const w=Math.max(...L.map(x=>x[0]));const nw=e.st==='bw'?w:stepW(w,e.st,-1);
     return{w:nw,r:lo,k:'down',txt:e.st==='bw'?`Zkus aspoň ${lo} opak.`:`Uber na ${fW(nw)} kg, minule pod ${lo} opak.`};}
   const w=Math.max(...ok.map(x=>x[0])),r=L.find(x=>x[0]===w)[1];
+  if(LS.from){const nw=stepW(w,e.st,-1);return{w:nw,r:lo,k:'new',txt:`Začni na ${fW(nw)} kg (ve stoje ${fW(w)} × ${r}), s oporou bez švihu dáš míň`};}
   if(r>=hi){const nw=stepW(w,e.st,1);return{w:nw,r:lo,k:'up',txt:e.st==='bw'&&!w?'Přidej závaží 2,5 kg':`Přidej na ${fW(nw)} kg`};}
   return{w,r:r+1,k:'hold',txt:w?`Drž ${fW(w)} kg, zkus ${r+1} opak.`:`Vlastní váha, zkus ${r+1} opak.`};
 }
@@ -1623,7 +1625,7 @@ function ghostHtml(PS){
     let sub,right,hint='';
     if(done.length){sub='dnes '+done.map(s=>fs([+s.weight||0,+s.reps||0])).join(' · ');right=done.length+' série';}
     else if(sk){sub='vynecháno, nedoháníš';right='—';}
-    else{sub=LS?('minule '+LS.sets.map(fs).join(' · ')+(LS.old?' (bez úchopu)':'')):'zatím bez záznamu';right=e.k+' × '+e.r[0]+'–'+e.r[1];hint=`<span class="ghint ${h.k}">→ ${escH(h.txt)}</span>`;}
+    else{sub=LS?((LS.from?'ve stoje ':'minule ')+LS.sets.map(fs).join(' · ')+(LS.old?' (bez úchopu)':'')):'zatím bez záznamu';right=e.k+' × '+e.r[0]+'–'+e.r[1];hint=`<span class="ghint ${h.k}">→ ${escH(h.txt)}</span>`;}
     const c=GRP_COLORS[e.g]||'#888';
     const nm=done.length?baseOf(done[0].ex)+(done[0].ex.includes(' · ')?' · '+done[0].ex.split(' · ')[1]:''):exName(e);
     return `<button class="gex${done.length?' ok':sk?' skip':''}" onclick="event.stopPropagation();planLog(${i})"><span class="gck">${done.length?'✓':''}</span><span class="gexn">${escH(nm)}<small>${escH(sub)}</small>${hint}<span class="gmus"><span class="gpm" style="color:${c};background:${c}22">${e.g}</span>${e.m?'+ '+escH(e.m):''}</span></span><span class="gext">${right}</span></button>`;
