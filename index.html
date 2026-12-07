@@ -1640,14 +1640,29 @@ function planChange(){
 function planLog(i){
   const PS=planState(),e=PLAN[PS.l].ex[i];
   planMode={e,date:PS.date};
-  selectedDate=PS.date;grp=e.g;editingIds=[];
-  renderG();renderE();
-  document.getElementById('esel').value=exName(e);updPrev();
-  planFill();
-  document.getElementById('train-title').textContent=PS.l+' · '+baseOf(e.n).toUpperCase();
+  selectedDate=PS.date;
+  const done=sessions.filter(s=>s.date===PS.date&&baseOf(s.ex)===e.n).sort((a,b)=>(a.serie-b.serie)||String(a.created_at).localeCompare(String(b.created_at)));
+  if(done.length){
+    // už zapsané -> otevřít k úpravě s uloženými sériemi, ne znovu šablonu
+    grp=done[0].grp;renderG();renderE();
+    editingIds=done.map(s=>s.id);
+    document.getElementById('esel').value=done[0].ex;updPrev();
+    sets=done.map(s=>({r:s.reps||'',w:s.weight||''}));renderS();
+    document.getElementById('note').value=done.find(s=>s.note)?.note||'';
+    const ph=document.getElementById('plan-hint');ph.className='ph hold';ph.textContent='Upravuješ už zapsané série. Uložením je přepíšeš.';
+    document.getElementById('plan-var').innerHTML='';
+    document.getElementById('plan-skip').style.display='none';
+    document.getElementById('train-title').textContent='UPRAVIT · '+baseOf(done[0].ex).toUpperCase();
+  }else{
+    grp=e.g;editingIds=[];
+    renderG();renderE();
+    document.getElementById('esel').value=exName(e);updPrev();
+    planFill();
+    document.getElementById('plan-skip').style.display='block';
+    document.getElementById('train-title').textContent=PS.l+' · '+baseOf(e.n).toUpperCase();
+  }
   document.getElementById('plan-box').style.display='block';
-  document.getElementById('plan-skip').style.display='block';
-  closeAll();setTimeout(()=>openSheet('train-sheet'),50);
+  const ids=editingIds;closeAll();editingIds=ids;setTimeout(()=>openSheet('train-sheet'),50);
 }
 function planFill(){
   const {e,date}=planMode,h=sug(e,date);
