@@ -1547,12 +1547,13 @@ async function delFood(id){
 
 // ── PLAN A→B→C→D (dvojitá progrese) ─────────────────
 const PLAN={
-  A:{n:'Hrudník + záda',ex:[
-    {n:'Bench press',g:'Hrudník',k:3,r:[5,8],st:2.5,m:'triceps, přední ramena'},
-    {n:'Seated row',g:'Záda',k:3,r:[6,10],st:5,m:'biceps, zadní ramena',v:['V-úchop','Otočná madla','Široký nadhmat']},
-    {n:'Tlaky s jednoruckama - sikmy',g:'Hrudník',k:2,r:[6,10],st:2.5,m:'horní část · přední ramena, triceps'},
-    {n:'isolated T bar',g:'Záda',k:2,r:[8,12],st:2.5,m:'biceps'},
-    {n:'Francouzský tlak',g:'Triceps',k:2,r:[8,12],st:2.5,m:''}]},
+  A:{n:'Hrudník + záda + ruce',ex:[
+    {n:'Dips na bradlech',g:'Hrudník',k:3,r:[6,12],st:'bw',m:'triceps'},
+    {n:'Lat pulldown',g:'Záda',k:3,r:[8,12],st:5,m:'biceps'},
+    {n:'Peck deck',g:'Hrudník',k:2,r:[8,12],st:5,m:''},
+    {n:'Laterální zdvihy s oporou hrudníku',g:'Ramena',k:2,r:[10,15],st:'db',m:'boční část',from:'Laterální zdvihy'},
+    {n:'Isolated bicep curl incline bench',g:'Biceps',k:2,r:[6,10],st:'db',m:''},
+    {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:'',v:['Provaz','Rovná tyč'],vbase:0}]},
   B:{n:'Nohy',ex:[
     {n:'Leg press',g:'Nohy',k:3,r:[8,12],st:5,m:'hýždě'},
     {n:'Leg curl',g:'Nohy',k:3,r:[10,12],st:5,m:'zadní stehna'},
@@ -1567,15 +1568,19 @@ const PLAN={
     {n:'Zadni delty na lavici',g:'Ramena',k:2,r:[10,15],st:'db',m:'zadní část · horní záda'},
     {n:'seated isolated biceps - dlouhy sval',g:'Biceps',k:2,r:[6,10],st:'db',m:'dlouhá hlava'},
     {n:'Zkracovačky na kladce',g:'Břicho',k:2,r:[10,15],st:5,m:''}]},
-  D:{n:'Hrudník + záda + ruce',ex:[
-    {n:'Dips na bradlech',g:'Hrudník',k:3,r:[6,12],st:'bw',m:'triceps'},
-    {n:'Lat pulldown',g:'Záda',k:3,r:[8,12],st:5,m:'biceps'},
-    {n:'Peck deck',g:'Hrudník',k:2,r:[8,12],st:5,m:''},
-    {n:'Laterální zdvihy s oporou hrudníku',g:'Ramena',k:2,r:[10,15],st:'db',m:'boční část',from:'Laterální zdvihy'},
-    {n:'Isolated bicep curl incline bench',g:'Biceps',k:2,r:[6,10],st:'db',m:''},
-    {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:'',v:['Provaz','Rovná tyč'],vbase:0}]}
+  D:{n:'Hrudník + záda',ex:[
+    {n:'Bench press',g:'Hrudník',k:3,r:[5,8],st:2.5,m:'triceps, přední ramena'},
+    {n:'Seated row',g:'Záda',k:3,r:[6,10],st:5,m:'biceps, zadní ramena',v:['V-úchop','Otočná madla','Široký nadhmat']},
+    {n:'Tlaky s jednoruckama - sikmy',g:'Hrudník',k:2,r:[6,10],st:2.5,m:'horní část · přední ramena, triceps'},
+    {n:'isolated T bar',g:'Záda',k:2,r:[8,12],st:2.5,m:'biceps'},
+    {n:'Francouzský tlak',g:'Triceps',k:2,r:[8,12],st:2.5,m:''}]}
 };
 const PL='ABCD';
+// jednorázové prohození A<->D (7. 12. 2026 přeznačení podle prvního tréninku)
+(function(){try{if(localStorage.getItem('kov_mig_ad'))return;const sw=x=>x==='A'?'D':x==='D'?'A':x;
+const dm=JSON.parse(localStorage.getItem('kov_done_l')||'null');if(dm){for(const k in dm)dm[k]=sw(dm[k]);localStorage.setItem('kov_done_l',JSON.stringify(dm));}
+const ov=JSON.parse(localStorage.getItem('kov_letter')||'null');if(ov){ov.l=sw(ov.l);localStorage.setItem('kov_letter',JSON.stringify(ov));}
+localStorage.setItem('kov_mig_ad','1');}catch(e){}})();
 const DBW=[4,5,6.75,8.25,9.75,11,13.5,15,17.5,20,22.5,25,27.5,30,32.5,35];
 let planMode=null;
 function lsG(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -1720,7 +1725,8 @@ function planExit(){
 let lastReview=null;
 async function loadReview(){
   try{const{data}=await sb.from('ai_memory').select('key,value').eq('key','workout_review');
-    if(data&&data[0])lastReview=JSON.parse(data[0].value);}catch(e){}
+    if(data&&data[0])lastReview=JSON.parse(data[0].value);
+    if(lastReview&&lastReview.date==='7. 12. 2026'&&lastReview.l==='D'){lastReview.l='A';lastReview.name=PLAN.A.n;}}catch(e){}
 }
 const BODY_KG=90; // tělesná váha pro cviky s vlastní vahou (dipy, přítahy)
 const e1=(w,r,bw)=>(bw?BODY_KG+w:w)*(1+r/30);
