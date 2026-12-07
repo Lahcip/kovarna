@@ -239,6 +239,13 @@ select.inp{appearance:none;cursor:pointer}
 #rev-body .rv-row small{display:block;color:var(--muted)}
 #rev-body .rv-d{font:18px 'Bebas Neue';white-space:nowrap}
 .rv-up{color:var(--accent)}.rv-eq{color:#9a9a9a}.rv-dn{color:#f5a142}
+.pv{width:100%;margin-top:8px;border:1px dashed #262626;border-radius:10px;padding:8px 10px}
+.pvh{display:flex;align-items:baseline;gap:8px}
+.pvl{font:19px/1 'Bebas Neue';color:#777;letter-spacing:.5px}
+.pvn{font-size:12px;color:#777}
+.pvx{margin-top:4px;font-size:12px;line-height:1.5;color:#6a6a6a}
+.pvx span{white-space:nowrap}
+.pvr{font-size:11px;color:#3a3a3a}
 /* RADY */
 .rady{padding:4px 16px 28px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0}
 .rady details{background:var(--s1);border:1px solid var(--b1);border-radius:12px;flex:none}
@@ -652,6 +659,7 @@ function renderWeek(){
   const todayStr=new Date().toLocaleDateString('cs-CZ');
   const PS=planState();
   const end=new Date(weekStart);end.setDate(end.getDate()+6);
+  const PJ=projection(end);
   document.getElementById('week-range').textContent=
     weekStart.getDate()+'.'+(weekStart.getMonth()+1)+'. – '+end.getDate()+'.'+(end.getMonth()+1)+'.';
 
@@ -661,11 +669,12 @@ function renderWeek(){
     const dstr=ds(d);
     const hasTrain=dates.has(dstr),isRest=rests.has(dstr),isToday=dstr===todayStr;
     const plan=weekPlans[dstr];
-    const hasPlan=false;const isGhost=dstr===PS.date;
+    const hasPlan=false;const isGhost=dstr===PS.date;const pj=!hasTrain&&!isRest?PJ[dstr]:null;
+    const pastDay=parseD(dstr)<parseD(PS.date);const planRest=!hasTrain&&!isRest&&!isGhost&&!pj&&!pastDay&&parseD(dstr)>parseD(PS.date);
     const grps=grpsFor(dstr);
     const dots=grps.map(g=>`<div class="w-dot" style="background:${GRP_COLORS[g]}"></div>`).join('');
     const labels=grps.map(g=>`<span class="w-grp-label" style="color:${GRP_COLORS[g]};background:${GRP_COLORS[g]}22">${g}</span>`).join('');
-    html+=`<div class="w-day${hasTrain?' has-train':''}${isRest?' is-rest':''}${isToday?' today':''}${isGhost?' has-ghost':''}" onclick="openDay('${dstr}')">
+    html+=`<div class="w-day${hasTrain?' has-train':''}${isRest?' is-rest':''}${isToday?' today':''}${isGhost||pj?' has-ghost':''}" onclick="openDay('${dstr}')">
       <div class="w-day-left">
         <div class="w-day-name">${DAYS[d.getDay()]}</div>
         <div class="w-day-num">${d.getDate()}</div>
@@ -674,9 +683,10 @@ function renderWeek(){
         ${hasTrain?`<div class="w-grp-labels">${labels}</div>`:''}
         ${isRest&&!hasTrain?'<span class="w-rest">Volno</span>':''}
         ${hasPlan?plan.grp.split(',').map(g=>`<span class="w-grp-label" style="color:${GRP_COLORS[g.trim()]};background:${GRP_COLORS[g.trim()]}15;border:1px dashed ${GRP_COLORS[g.trim()]}66">${g.trim()}?</span>`).join(''):''}
-        ${!hasTrain&&!isRest&&!isGhost?'<span style="font-size:11px;color:var(--m2)">—</span>':''}
+        ${!hasTrain&&!isRest&&!isGhost&&!pj&&!planRest?'<span style="font-size:11px;color:var(--m2)">—</span>':''}
+        ${planRest?`<span class="pvr">${d.getDay()===6?'bonus nebo volno':'volno podle plánu'}</span>`:''}
       </div>
-      ${isGhost?ghostHtml(PS):''}
+      ${isGhost?ghostHtml(PS):''}${pj?previewHtml(pj):''}
     </div>`;
   }
   document.getElementById('week-days').innerHTML=html;
@@ -1609,6 +1619,26 @@ function planState(){
   const past=[...trainDates()].filter(d=>d!==gd&&parseD(d)<parseD(gd)).sort((a,b)=>parseD(b)-parseD(a));
   for(const d of past){const m=(PLAN[dm[d]]&&dm[d])||matchLetter(d);if(m)return{date:gd,l:PL[(PL.indexOf(m)+1)%4]};}
   return{date:gd,l:'A'};
+}
+const TRAIN_DOW=[1,2,3,5]; // Po, Út, St, Pá = plánované tréninkové dny (So bonus)
+function projection(endDate){
+  // vrátí mapu datum -> písmeno pro budoucí dny po dnešní kartě
+  const PS=planState(),out={};
+  const start=parseD(PS.date);let l=PS.l;
+  const doneToday=sessions.some(s=>s.date===PS.date);
+  // pokud dnes ještě nic, předpokládá se, že dnešní trénink proběhne -> další den další písmeno
+  l=PL[(PL.indexOf(l)+1)%4];
+  const d=new Date(start);d.setDate(d.getDate()+1);
+  for(let i=0;i<120&&d<=endDate;i++){
+    const k=ds(d);
+    if(!restDays.includes(k)&&TRAIN_DOW.includes(d.getDay())){out[k]=l;l=PL[(PL.indexOf(l)+1)%4];}
+    d.setDate(d.getDate()+1);
+  }
+  return out;
+}
+function previewHtml(L){
+  const P=PLAN[L];
+  return `<div class="pv"><div class="pvh"><span class="pvl">${L}</span><span class="pvn">${escH(P.n)}</span></div><div class="pvx">${P.ex.map(e=>`<span>${escH(exName(e))} ${e.k}×${e.r[0]}–${e.r[1]}</span>`).join(' · ')}</div></div>`;
 }
 function lastSets(e,skipDate){
   const pick=name=>{
