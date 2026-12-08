@@ -347,7 +347,7 @@ select.inp{appearance:none;cursor:pointer}
 <details><summary>Plán A → B → C → D</summary><div class="in">
 <p>Jede se v pořadí, ne podle dnů v týdnu. Mezi stejnou partií aspoň 48 h. Cviky drž stejné 6–8 týdnů.</p>
 <table id="rady-plan"></table>
-<p>Sobota je bonus, nejlíp druhý den nohou. Když ji vynecháš, o růst nepřijdeš.</p>
+<p>Sobota je bonus, nejlíp druhý den nohou (třeba leg press, leg extension, leg curl, lýtka). Když ji vynecháš, o růst nepřijdeš.</p>
 </div></details>
 <details><summary>Co když…</summary><div class="in">
 <ul><li><b>Nejdu nebo nic nezapíšu:</b> trénink se posune na další den, nic se nehromadí.</li>
@@ -1565,10 +1565,10 @@ const PLAN={
     {n:'Isolated bicep curl incline bench',g:'Biceps',k:2,r:[6,10],st:'db',m:''},
     {n:'Tricepsový tlak s kladkou',g:'Triceps',k:2,r:[10,12],st:2.5,m:'',v:['Provaz','Rovná tyč'],vbase:0}]},
   B:{n:'Nohy',ex:[
-    {n:'Leg press',g:'Nohy',k:3,r:[8,12],st:5,m:'hýždě'},
+    {n:'Dřep (poloviční)',g:'Nohy',k:3,r:[8,12],st:2.5,m:'přední stehna, hýždě',alias:'drep polovicni rozsah'},
+    {n:'Leg press',g:'Nohy',k:2,r:[10,15],st:5,m:'přední stehna, hýždě'},
     {n:'Leg curl',g:'Nohy',k:3,r:[10,12],st:5,m:'zadní stehna'},
     {n:'Hip thrust',g:'Nohy',k:2,r:[8,12],st:5,m:'hýždě'},
-    {n:'Leg extension',g:'Nohy',k:2,r:[12,15],st:5,m:'přední stehna'},
     {n:'Lýtka',g:'Nohy',k:3,r:[12,15],st:5,m:''},
     {n:'Hyperextenze',g:'Záda',k:2,r:[15,20],st:'bw',m:'spodní záda, hýždě'}]},
   C:{n:'Ramena + záda + biceps',ex:[
@@ -1649,6 +1649,7 @@ function lastSets(e,skipDate){
   };
   let L=pick(exName(e));
   if(!L&&e.v){if(e.vbase===varIdx(e))L=pick(e.n);else if(e.vbase==null){L=pick(e.n);if(L)L.old=true;}}
+  if(!L&&e.alias)L=pick(e.alias);
   if(!L&&e.from){L=pick(e.from);if(L)L.from=e.from;}
   return L;
 }
