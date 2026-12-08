@@ -1631,7 +1631,10 @@ function projection(endDate){
   const d=new Date(start);d.setDate(d.getDate()+1);
   for(let i=0;i<120&&d<=endDate;i++){
     const k=ds(d);
-    if(!restDays.includes(k)&&TRAIN_DOW.includes(d.getDay())){out[k]=l;l=PL[(PL.indexOf(l)+1)%4];}
+    // sobota nahrazuje plánovaný den, který je v tom týdnu označený jako volno
+    let sat=false;
+    if(d.getDay()===6){const mon=mondayOf(d);for(let j=0;j<5;j++){const x=new Date(mon);x.setDate(x.getDate()+j);if(TRAIN_DOW.includes(x.getDay())&&restDays.includes(ds(x))){sat=true;break;}}}
+    if(!restDays.includes(k)&&(TRAIN_DOW.includes(d.getDay())||sat)){out[k]=l;l=PL[(PL.indexOf(l)+1)%4];}
     d.setDate(d.getDate()+1);
   }
   return out;
