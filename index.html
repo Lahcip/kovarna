@@ -1468,10 +1468,22 @@ async function loadFood(){
   foodLog=data||[];
 }
 function foodDay(d){foodDate.setDate(foodDate.getDate()+d);renderFood();}
+const FOOD_PRESETS=[
+ {name:'Proteinová kaše',protein:42,kcal:560,rating:'green',reason:'vločky, řecký jogurt, protein, maliny',parts:'50 g vloček · 100 g řeckého jogurtu · 50 ml mléka · odměrka proteinu · maliny · chia'},
+ {name:'Filé s bramborem',protein:32,kcal:430,rating:'green',reason:'libová ryba a brambory',parts:'150 g filé · 250 g brambor · zelenina'},
+ {name:'Losos s bramborem',protein:33,kcal:580,rating:'green',reason:'losos, kvalitní tuky',parts:'150 g lososa · 250 g brambor · zelenina'},
+ {name:'Kuřecí s bramborem',protein:40,kcal:460,rating:'green',reason:'libové kuřecí a brambory',parts:'150 g kuřecího · 250 g brambor · zelenina'},
+ {name:'Kuřecí s rýží',protein:41,kcal:500,rating:'green',reason:'libové kuřecí a rýže',parts:'150 g kuřecího · 180 g vařené rýže · zelenina'},
+ {name:'Těstoviny s kuřecím',protein:48,kcal:640,rating:'green',reason:'kuřecí a těstoviny',parts:'150 g kuřecího · 100 g suchých těstovin · zelenina'},
+ {name:'4 vejce + 3 tousty',protein:32,kcal:540,rating:'yellow',reason:'vejce dobrá, bílý toust',parts:'4 vejce natvrdo · 3 tousty'}
+];
 function quickMeals(){
   const m={};
   foodLog.forEach(f=>{const k=(f.name||'').trim().toLowerCase();if(!k)return;(m[k]=m[k]||{n:0,f:null}).n++;m[k].f=f;});
-  return Object.values(m).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.f);
+  const pre=FOOD_PRESETS.map((f,i)=>({...f,id:'p'+i}));
+  const names=new Set(pre.map(f=>f.name.toLowerCase()));
+  const hist=Object.values(m).filter(x=>x.n>=2&&!names.has((x.f.name||'').trim().toLowerCase())).sort((a,b)=>b.n-a.n).slice(0,6).map(x=>x.f);
+  return pre.concat(hist);
 }
 function renderQuick(){
   const el=document.getElementById('food-quick');if(!el)return;
@@ -1479,7 +1491,7 @@ function renderQuick(){
   el.innerHTML=q.length?'<div class="fq-t">Rychle znovu</div><div class="fq-row">'+q.map(f=>`<button class="fq-chip" onclick="quickAdd('${f.id}')">${escH(f.name)} <small>${Math.round(+f.protein||0)} g</small></button>`).join('')+'</div>':'';
 }
 async function quickAdd(id){
-  const f=foodLog.find(x=>x.id===id);if(!f)return;
+  const f=id.startsWith('p')&&FOOD_PRESETS[+id.slice(1)]||foodLog.find(x=>x.id===id);if(!f)return;
   const row={date:ds(foodDate),name:f.name,raw:f.raw||f.name,protein:+f.protein||0,kcal:+f.kcal||0,rating:f.rating||'yellow',reason:f.reason||'',parts:f.parts||''};
   let{data:ins,error}=await sb.from('food_log').insert(row).select();
   if(error&&/parts/.test(error.message)){delete row.parts;({data:ins,error}=await sb.from('food_log').insert(row).select());}
