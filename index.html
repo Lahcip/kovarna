@@ -263,6 +263,7 @@ select.inp{appearance:none;cursor:pointer}
 .rady td{padding:6px 4px;border-top:1px solid var(--b1);vertical-align:top}
 .rady td:first-child{color:var(--accent);font:16px 'Bebas Neue';width:28px}
 .rady td:last-child{text-align:right;color:var(--muted)}
+.fb-open{width:100%;background:#1c1c1c;border:1px dashed #444;color:var(--text,#eee);border-radius:10px;padding:8px;margin-bottom:8px;font-size:13px;cursor:pointer}.food-builder{background:#151515;border:1px solid #2a2a2a;border-radius:10px;padding:8px;margin-bottom:8px}.fb-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.fq-chip.on{border-color:#c8f542;color:#c8f542}.fb-sum{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.fb-sum b{color:#c8f542}.fb-add{margin-left:auto;background:#c8f542;color:#111;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
 .food-quick{margin-bottom:8px}.fq-t{font-size:11px;color:var(--muted,#888);margin-bottom:4px}.fq-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.fq-chip{flex:0 0 auto;background:#1c1c1c;border:1px solid #333;color:var(--text,#eee);border-radius:16px;padding:6px 10px;font-size:12px;white-space:nowrap;cursor:pointer}.fq-chip small{color:#c8f542;margin-left:4px}
 </style>
 </head>
@@ -324,6 +325,8 @@ select.inp{appearance:none;cursor:pointer}
   </div>
   <div class="sub-area"><div id="food-list"></div></div>
   <div class="ai-chat">
+    <button class="fb-open" onclick="toggleBuilder()">🍽 Poskládat jídlo</button>
+    <div class="food-builder" id="food-builder" style="display:none"></div>
     <div class="food-quick" id="food-quick"></div>
     <div class="food-legend"><span><i style="background:#c8f542"></i>prospěšné</span><span><i style="background:#f5c542"></i>OK</span><span><i style="background:#f54242"></i>škodí</span></div>
     <div class="ai-input-row">
@@ -1477,6 +1480,43 @@ const FOOD_PRESETS=[
  {name:'Těstoviny s kuřecím',protein:48,kcal:640,rating:'green',reason:'kuřecí a těstoviny',parts:'150 g kuřecího · 100 g suchých těstovin · zelenina'},
  {name:'4 vejce + 3 tousty',protein:32,kcal:540,rating:'yellow',reason:'vejce dobrá, bílý toust',parts:'4 vejce natvrdo · 3 tousty'}
 ];
+const FB_MAIN=[['Kuřecí prsa',150,40,240],['Krůtí',150,40,230],['Filé',150,28,140],['Losos',150,30,310],['Hovězí libové',150,40,330],['Tuňák (konzerva)',120,30,140],['Vejce',4,25,300],['Tvaroh',250,30,200],['Luštěniny',200,16,260]];
+const FB_SIDE=[['Brambory',250,5,190],['Rýže',180,5,230],['Těstoviny',100,13,360],['Kuskus/bulgur',180,7,200],['Chleba 2 krajíce',2,6,200],['Toust 3 ks',3,7,240],['Bez přílohy',0,0,0]];
+const FB_PORT=[['malá',.7],['normální',1],['velká',1.4]];
+let fb={m:0,mp:1,s:0,sp:1,veg:true,fat:false};
+function toggleBuilder(){const e=document.getElementById('food-builder');e.style.display=e.style.display==='none'?'block':'none';renderBuilder();}
+function fbCalc(){
+  const M=FB_MAIN[fb.m],S=FB_SIDE[fb.s],mp=FB_PORT[fb.mp][1],sp=FB_PORT[fb.sp][1];
+  let P=M[2]*mp+S[2]*sp,K=M[3]*mp+S[3]*sp;
+  if(fb.veg){P+=2;K+=50;}if(fb.fat){K+=100;}
+  return{P:Math.round(P),K:Math.round(K),M,S,mp,sp};
+}
+function fbSet(k,v){fb[k]=v;renderBuilder();}
+function renderBuilder(){
+  const e=document.getElementById('food-builder');if(!e||e.style.display==='none')return;
+  const c=fbCalc();
+  const chips=(arr,key,lab)=>arr.map((x,i)=>`<button class="fq-chip${fb[key]===i?' on':''}" onclick="fbSet('${key}',${i})">${escH(lab?lab(x):x[0])}</button>`).join('');
+  e.innerHTML=`<div class="fq-t">Hlavní</div><div class="fb-wrap">${chips(FB_MAIN,'m')}</div>
+  <div class="fb-wrap">${chips(FB_PORT,'mp')}</div>
+  <div class="fq-t">Příloha</div><div class="fb-wrap">${chips(FB_SIDE,'s')}</div>
+  ${c.S[1]?`<div class="fb-wrap">${chips(FB_PORT,'sp')}</div>`:''}
+  <div class="fb-wrap"><button class="fq-chip${fb.veg?' on':''}" onclick="fbSet('veg',${!fb.veg})">🥦 zelenina</button><button class="fq-chip${fb.fat?' on':''}" onclick="fbSet('fat',${!fb.fat})">🧈 omáčka/olej</button></div>
+  <div class="fb-sum"><b>${c.P} g</b> bílkovin · ${c.K} kcal <button class="fb-add" onclick="fbAdd()">Přidat</button></div>`;
+}
+async function fbAdd(){
+  const c=fbCalc();
+  const unit=(x,p)=>x[0]==='Vejce'?Math.round(4*p)+' vejce':/krajíce|ks/.test(x[0])?x[0]:Math.round(x[1]*p)+' g '+x[0].toLowerCase();
+  const name=c.M[0]+(c.S[1]?' s přílohou '+c.S[0].toLowerCase():'');
+  const parts=[unit(c.M,c.mp)];if(c.S[1])parts.push(unit(c.S,c.sp));if(fb.veg)parts.push('zelenina');if(fb.fat)parts.push('omáčka/olej');
+  const yellow=/Chleba|Toust/.test(c.S[0])||fb.fat;
+  const row={date:ds(foodDate),name,raw:name,protein:c.P,kcal:c.K,rating:yellow?'yellow':'green',reason:yellow?'bílé pečivo nebo omáčka':'čistá bílkovina a příloha',parts:parts.join(' · ')};
+  let{data:ins,error}=await sb.from('food_log').insert(row).select();
+  if(error&&/parts/.test(error.message)){delete row.parts;({data:ins,error}=await sb.from('food_log').insert(row).select());}
+  if(error){showToast('Chyba: '+error.message);return;}
+  if(ins&&ins.length)foodLog.push(ins[0]);else await loadFood();
+  document.getElementById('food-builder').style.display='none';
+  renderFood();showToast('+'+c.P+' g bílkovin');
+}
 function quickMeals(){
   const m={};
   foodLog.forEach(f=>{const k=(f.name||'').trim().toLowerCase();if(!k)return;(m[k]=m[k]||{n:0,f:null}).n++;m[k].f=f;});
