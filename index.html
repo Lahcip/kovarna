@@ -959,7 +959,8 @@ async function saveEntry(){
   const isEdit=editingIds.length>0;
   try{
     if(isEdit){
-      await sb.from('gym_sessions').delete().in('id',editingIds);
+      const{data:delRows,error:delErr}=await sb.from('gym_sessions').delete().in('id',editingIds).select('id');
+      if(delErr||!delRows||delRows.length<editingIds.length){showToast('Staré série se nepodařilo smazat, úprava neuložena');return;}
       sessions=sessions.filter(s=>!editingIds.includes(s.id)&&!editingIds.includes(String(s.id)));
     }
     const rows=vs.map((s,i)=>({date:selectedDate,grp,ex,serie:i+1,reps:s.r||0,weight:s.w||0,note:i===0?note:''}));
@@ -1724,7 +1725,7 @@ function planLog(i){
     document.getElementById('plan-skip').style.display='none';
     document.getElementById('train-title').textContent='UPRAVIT · '+baseOf(done[0].ex).toUpperCase();
   }else{
-    grp=e.g;editingIds=[];
+    grp=e.g;editingIds=[];document.getElementById('note').value='';
     renderG();renderE();
     document.getElementById('esel').value=exName(e);updPrev();
     planFill();
