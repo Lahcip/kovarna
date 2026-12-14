@@ -263,6 +263,7 @@ select.inp{appearance:none;cursor:pointer}
 .rady td{padding:6px 4px;border-top:1px solid var(--b1);vertical-align:top}
 .rady td:first-child{color:var(--accent);font:16px 'Bebas Neue';width:28px}
 .rady td:last-child{text-align:right;color:var(--muted)}
+.food-quick{margin-bottom:8px}.fq-t{font-size:11px;color:var(--muted,#888);margin-bottom:4px}.fq-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.fq-chip{flex:0 0 auto;background:#1c1c1c;border:1px solid #333;color:var(--text,#eee);border-radius:16px;padding:6px 10px;font-size:12px;white-space:nowrap;cursor:pointer}.fq-chip small{color:#c8f542;margin-left:4px}
 </style>
 </head>
 <body>
@@ -323,6 +324,7 @@ select.inp{appearance:none;cursor:pointer}
   </div>
   <div class="sub-area"><div id="food-list"></div></div>
   <div class="ai-chat">
+    <div class="food-quick" id="food-quick"></div>
     <div class="food-legend"><span><i style="background:#c8f542"></i>prospěšné</span><span><i style="background:#f5c542"></i>OK</span><span><i style="background:#f54242"></i>škodí</span></div>
     <div class="ai-input-row">
       <input class="ai-input" id="food-input" placeholder="Co jsi jedl? např. 3 vejce a 2 rohlíky" onkeydown="if(event.key==='Enter')addFood()">
@@ -1466,7 +1468,27 @@ async function loadFood(){
   foodLog=data||[];
 }
 function foodDay(d){foodDate.setDate(foodDate.getDate()+d);renderFood();}
+function quickMeals(){
+  const m={};
+  foodLog.forEach(f=>{const k=(f.name||'').trim().toLowerCase();if(!k)return;(m[k]=m[k]||{n:0,f:null}).n++;m[k].f=f;});
+  return Object.values(m).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.f);
+}
+function renderQuick(){
+  const el=document.getElementById('food-quick');if(!el)return;
+  const q=quickMeals();
+  el.innerHTML=q.length?'<div class="fq-t">Rychle znovu</div><div class="fq-row">'+q.map(f=>`<button class="fq-chip" onclick="quickAdd('${f.id}')">${escH(f.name)} <small>${Math.round(+f.protein||0)} g</small></button>`).join('')+'</div>':'';
+}
+async function quickAdd(id){
+  const f=foodLog.find(x=>x.id===id);if(!f)return;
+  const row={date:ds(foodDate),name:f.name,raw:f.raw||f.name,protein:+f.protein||0,kcal:+f.kcal||0,rating:f.rating||'yellow',reason:f.reason||'',parts:f.parts||''};
+  let{data:ins,error}=await sb.from('food_log').insert(row).select();
+  if(error&&/parts/.test(error.message)){delete row.parts;({data:ins,error}=await sb.from('food_log').insert(row).select());}
+  if(error){showToast('Chyba: '+error.message);return;}
+  if(ins&&ins.length)foodLog.push(ins[0]);else await loadFood();
+  renderFood();showToast('+'+Math.round(row.protein)+' g bílkovin');
+}
 function renderFood(){
+  renderQuick();
   const d=ds(foodDate),today=ds(new Date());
   document.getElementById('food-date').textContent=(d===today?'Dnes · ':'')+d;
   const items=foodLog.filter(f=>f.date===d);
